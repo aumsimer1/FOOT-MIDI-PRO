@@ -11,3 +11,5 @@ Install / Update uses separate images at offsets from supplied flash_args. Erase
 S3 16MB: bootloader 0x0. DEV 4MB: bootloader 0x1000. Both partitions 0x8000, boot_app0 0xe000, app 0x10000.
 
 Binary chip IDs and offsets checked; actual browser flashing and board operation not tested. DEV hardware behavior must be verified before public release.
+
+Update: S3 BETA 12.1 / DEV BETA 3.1. Dual Switch Save Fix. Back up settings before updating.

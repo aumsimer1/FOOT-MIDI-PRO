@@ -1,6 +1,6 @@
 {
   "name": "FOOT MIDI PRO ESP32-S3",
-  "version": "BETA",
+  "version": "S3 BETA 12.1",
   "new_install_prompt_erase": true,
   "builds": [
     {

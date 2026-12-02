@@ -1,6 +1,6 @@
 {
   "name": "FOOT MIDI PRO ESP32",
-  "version": "BETA",
+  "version": "DEV BETA 3.1",
   "new_install_prompt_erase": true,
   "builds": [
     {
