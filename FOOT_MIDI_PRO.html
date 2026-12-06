@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FOOT MIDI PRO | Dark Studio Premium · Mobile V3 · V1.5.2 S3 BETA 13.12 / DEV BETA 3.1</title>
+<title>FOOT MIDI PRO | Dark Studio Premium · Mobile V4 · V1.5.2 S3 BETA 13.12 / DEV BETA 3.1</title>
 <style>
 :root{color-scheme:dark;--bg:#090d13;--panel:#111a25;--line:#263648;--muted:#91a2b5;--cyan:#55d7f2;--green:#35d69a;--red:#ff657a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0,#16283a 0,transparent 35%),var(--bg);color:#eef5fb;font:14px system-ui,Segoe UI,sans-serif}
@@ -55,7 +55,7 @@ header{position:static;padding:12px}h1{font-size:14px;letter-spacing:.04em}main{
 }
 </style></head>
 <body>
-<header><h1>FOOT MIDI PRO <span style="color:var(--cyan)">V1.5.2 S3 BETA 13.12 / DEV BETA 3.1 · Dark Studio Premium · Mobile V3</span></h1><small>ESP32-S3 N16R8 · Native USB MIDI + BLE MIDI · BLE Config · Bank / Preset / Scene / Stomp</small><small>Scene on Preset Change: RESET (local LED)</small></header>
+<header><h1>FOOT MIDI PRO <span style="color:var(--cyan)">V1.5.2 S3 BETA 13.12 / DEV BETA 3.1 · Dark Studio Premium · Mobile V4</span></h1><small>ESP32-S3 N16R8 · Native USB MIDI + BLE MIDI · BLE Config · Bank / Preset / Scene / Stomp</small><small>Scene on Preset Change: RESET (local LED)</small></header>
 <main>
 <section class="bar"><div class="row"><button class="primary" id="usbBtn">USB</button><button id="bleBtn">BLE</button><button id="disconnectBtn">DISCONNECT</button><button class="primary" id="getBtn">READ</button><button class="good" id="saveBtn">SAVE</button><span class="pill" id="transport">Not connected</span><span class="status" id="status">OFFLINE</span></div></section>
 <section class="panel"><details class="foldSettings"><summary>IMPORT / EXPORT</summary><div class="row"><label>Backup Scope <select id="backupScope22"><option value="all">All Banks</option><option value="single">Single Bank (selected bank)</option></select></label><button class="good" id="exportBtn">EXPORT CONFIG FILE</button><button id="importBtn">IMPORT CONFIG FILE</button><button class="primary" id="applyImportBtn" disabled>APPLY IMPORTED FILE</button><input id="importFile" type="file" accept=".json,application/json" hidden></div><p class="muted">USB only. Save edits first. Export reads device banks; Single Bank imports into the currently selected bank. All Banks restores global settings and all configured banks. Do not press footswitches during backup.</p><span class="pill" id="fileStatus">No file imported</span></details></section>
@@ -547,6 +547,7 @@ $('applyImportBtn').onclick=()=>{if(!pendingFull||!confirm('Overwrite all S3 set
 (()=>{
 const originalSend=send, originalParse=parseLine;
 let session=null;
+function progress(q){q.last=Date.now();q.count++;if(q.count%10===0)$('transport').textContent='BLE READ: '+q.count+' lines · '+q.stage;}
 window.bleDisplayVerified=false;
 const numeric=(v,min,max)=>/^[-]?\d+$/.test(v??'')&&Number(v)>=min&&Number(v)<=max;
 const fields=['D57','S57','E57','FONT10'];
@@ -556,15 +557,15 @@ case 'S57':return f.length===6&&n(2,0,4)&&n(3,0,3)&&n(4,0,65535)&&n(5,0,1);
 case 'E57':return f.length===10&&n(2,0,4)&&n(3,0,7)&&n(4,0,319)&&n(5,0,319)&&n(6,1,320)&&n(7,1,320)&&n(8,0,65535)&&n(9,0,1);
 case 'FONT10':return f.length===4&&n(2,0,7)&&n(3,0,3);}}
 function key(f){return f[1]+(f[1]==='D57'?'':':'+f[2]+(f[1]==='E57'?':'+f[3]:''));}
-function finish(ok,msg){if(!session)return;clearTimeout(session.timer);session=null;window.bleSyncBusy=false;window.bleDisplayVerified=ok;$('getBtn').disabled=false;$('saveBtn').disabled=!ok;setStatus(ok?'ONLINE — SYNC OK':'BLE — READ INCOMPLETE',ok);$('transport').textContent=msg;log(msg);if(ok){refreshVirtual();draw57();}}
+function finish(ok,msg){if(!session)return;clearInterval(session.timer);session=null;window.bleSyncBusy=false;window.bleDisplayVerified=ok;$('getBtn').disabled=false;$('saveBtn').disabled=!ok;setStatus(ok?'ONLINE — SYNC OK':'BLE — READ INCOMPLETE',ok);$('transport').textContent=msg;let d=document.getElementById('bleDiagV4');if(!d){d=document.createElement('div');d.id='bleDiagV4';d.style.cssText='padding:8px;white-space:normal;overflow-wrap:anywhere;color:#79ded0;font-size:13px';$('transport').parentElement.insertAdjacentElement('afterend',d);}d.textContent=msg;log(msg);if(ok){refreshVirtual();draw57();}}
 // FIX3 firmware emits one complete newline-terminated message per notification.
 // Do not join truncated packets to the following message.
-window.blePacket57=packet=>{if(!packet.endsWith('\n')){log('BLE TRUNCATED ('+packet.length+'): '+packet);if(session)session.bad++;return;}feed(packet);};
-parseLine=function(line){const f=line.trim().split(',');const q=session;if(transport==='BLE'&&f[0]==='STATE'&&fields.includes(f[1])){if(q&&q.started){if(valid(f))q.rows.set(key(f),f);else{q.bad++;log('DISPLAY INVALID: '+line);}}return;}
+window.blePacket57=packet=>{if(!packet.endsWith('\n')){log('BLE TRUNCATED ('+packet.length+'): '+packet);if(session){session.bad++;session.last=Date.now();session.stage='truncated notification ('+packet.length+' bytes)';}return;}feed(packet);};
+parseLine=function(line){const f=line.trim().split(',');const q=session;if(q){q.stage=f.slice(0,2).join(',');progress(q);}if(transport==='BLE'&&f[0]==='STATE'&&fields.includes(f[1])){if(q&&q.started){if(valid(f))q.rows.set(key(f),f);else{q.bad++;log('DISPLAY INVALID: '+line);}}return;}
 if(q&&f[0]==='STATE'&&f[1]==='BEGIN'){q.started=true;q.rows.clear();}
-if(q&&f[0]==='STATE'&&f[1]==='END'){const d=q.rows.get('D57'),t=d?+d[2]:null;const missing=[];if(!d)missing.push('D57');if(t!==null){for(let k=0;k<=(t===4?4:3);k++){if(!q.rows.has('S57:'+k))missing.push('S57:'+k);for(let i=0;i<8;i++)if(!q.rows.has('E57:'+k+':'+i))missing.push('E57:'+k+':'+i);}}for(let i=0;i<8;i++)if(!q.rows.has('FONT10:'+i))missing.push('FONT10:'+i);let ok=q.started&&!q.error&&!q.bad&&!missing.length;if(ok){try{for(const f of q.rows.values())parse57(f);ok=valid57(cfg57);}catch(e){ok=false;log('DISPLAY APPLY ERROR '+e);}}try{originalParse(line);}catch(e){ok=false;log('STATE END ERROR '+e);}finish(ok,ok?'BLE Connected — Display synced':'Missing: '+missing.join(' ')+' | bad packets: '+q.bad);return;}
+if(q&&f[0]==='STATE'&&f[1]==='END'){const d=q.rows.get('D57'),t=d?+d[2]:null;const missing=[];if(!d)missing.push('D57');if(t!==null){for(let k=0;k<=(t===4?4:3);k++){if(!q.rows.has('S57:'+k))missing.push('S57:'+k);for(let i=0;i<8;i++)if(!q.rows.has('E57:'+k+':'+i))missing.push('E57:'+k+':'+i);}}for(let i=0;i<8;i++)if(!q.rows.has('FONT10:'+i))missing.push('FONT10:'+i);let ok=q.started&&!q.error&&!q.bad&&!missing.length;if(ok){try{const next=JSON.parse(JSON.stringify(cfg57));for(const f of q.rows.values()){const a=f.slice(2).map(Number);if(f[1]==='D57'){next.type=a[0];next.tab=a[1];next.pins=a.slice(2);}else if(f[1]==='S57'){Object.assign(next.screens[a[0]],{rotation:a[1],bg:a[2],custom:a[3]});}else if(f[1]==='E57'){next.screens[a[0]].el[a[1]]=a.slice(2);}}ok=valid57(next);if(ok){Object.assign(cfg57,next);for(const f of q.rows.values())if(f[1]==='FONT10')fonts10()[+f[2]]=+f[3];sync57();refreshFonts10();}}catch(e){ok=false;log('DISPLAY APPLY ERROR '+e);}}try{originalParse(line);}catch(e){ok=false;log('STATE END ERROR '+e);}finish(ok,ok?'BLE Connected — Display synced':'Missing: '+missing.join(' ')+' | bad packets: '+q.bad);return;}
 try{originalParse(line);}catch(e){if(q)q.error=true;log('PARSE ERROR '+e);}};
-const wrappedSend=async function(cmd){if(transport!=='BLE'||cmd!=='GET')return originalSend(cmd);if(session)return;window.bleDisplayVerified=false;window.bleSyncBusy=true;$('getBtn').disabled=true;$('saveBtn').disabled=true;setStatus('READING BLE...',true);$('transport').textContent='Reading display settings...';session={started:false,rows:new Map(),bad:0,error:false,timer:setTimeout(()=>finish(false,'BLE read timeout — press READ again'),45000)};try{while(virtualBusy&&session)await new Promise(r=>setTimeout(r,30));if(!session)return;rx='';await originalSend(cmd);}catch(e){finish(false,'BLE read failed — '+e.message);}};
+const wrappedSend=async function(cmd){if(transport!=='BLE'||cmd!=='GET')return originalSend(cmd);if(session)return;window.bleDisplayVerified=false;window.bleSyncBusy=true;$('getBtn').disabled=true;$('saveBtn').disabled=true;setStatus('READING BLE...',true);$('transport').textContent='Reading display settings...';session={started:false,rows:new Map(),bad:0,error:false,count:0,stage:'waiting for STATE,BEGIN',last:Date.now(),start:Date.now(),timer:setInterval(()=>{const q=session;if(q&&(Date.now()-q.last>12000||Date.now()-q.start>45000))finish(false,'Timeout: '+q.stage+' | lines '+q.count+' | bad '+q.bad+' | reconnect and READ');},500)};try{while(virtualBusy&&session)await new Promise(r=>setTimeout(r,30));if(!session)return;rx='';await Promise.race([originalSend(cmd),new Promise((_,reject)=>setTimeout(()=>reject(Error('GET write timeout')),10000))]);}catch(e){finish(false,'BLE read failed — '+e.message);}};
 send=wrappedSend;rawSaveSend=wrappedSend;
 const oldDisconnect=$('disconnectBtn').onclick;$('disconnectBtn').onclick=async function(e){if(session)finish(false,'Disconnected');window.bleDisplayVerified=false;await oldDisconnect.call(this,e);$('saveBtn').disabled=false;};
 })();
