@@ -55,7 +55,7 @@ header{position:static;padding:12px}h1{font-size:14px;letter-spacing:.04em}main{
 }
 </style></head>
 <body>
-<header><h1>FOOT MIDI PRO <span style="color:var(--cyan)">V1.5.2 S3 BETA 13.15 / DEV BETA 3.3 · Dark Studio Premium · Mobile V5 · TEST40 · AUTO DEVICE DETECTION</span></h1><small>ESP32-S3 N16R8 · Native USB MIDI + BLE MIDI · BLE Config · Bank / Preset / Scene / Stomp</small><small>Scene on Preset Change: RESET (local LED)</small></header>
+<header><h1>FOOT MIDI PRO <span style="color:var(--cyan)">V1.5.2 S3 BETA 13.15 / DEV BETA 3.3 · Dark Studio Premium · Mobile V5 · TEST41 · AUTO DEVICE DETECTION</span></h1><small>ESP32-S3 N16R8 · Native USB MIDI + BLE MIDI · BLE Config · Bank / Preset / Scene / Stomp</small><small>Scene on Preset Change: RESET (local LED)</small></header>
 <main>
 <section class="bar"><div class="row"><button class="primary" id="usbBtn">USB</button><button id="bleBtn">BLE</button><button id="disconnectBtn">DISCONNECT</button><button class="primary" id="getBtn">READ</button><button class="good" id="saveBtn">SAVE</button><span class="pill" id="transport">Not connected</span><span class="status" id="status">OFFLINE</span></div></section>
 <section class="panel"><details class="foldSettings"><summary>IMPORT / EXPORT</summary><div class="row"><label>Backup Scope <select id="backupScope22"><option value="all">All Banks</option><option value="single">Single Bank (selected bank)</option></select></label><button class="good" id="exportBtn">EXPORT CONFIG FILE</button><button id="importBtn">IMPORT CONFIG FILE</button><button class="primary" id="applyImportBtn" disabled>APPLY IMPORTED FILE</button><input id="importFile" type="file" accept=".json,application/json" hidden></div><p class="muted">USB only. Save edits first. Export reads device banks; Single Bank imports into the currently selected bank. All Banks restores global settings and all configured banks. Do not press footswitches during backup.</p><span class="pill" id="fileStatus">No file imported</span></details></section>
@@ -630,5 +630,22 @@ const apply=applyAllConfig;applyAllConfig=async function(){const a=read();await 
 const readCfg=readConfigFromUI;readConfigFromUI=function(){const c=readCfg();c.flash36=read();return c;};
 const validate=validateConfig;validateConfig=function(c){c=validate(c);if(c.flash36!=null&&!valid(c.flash36))throw Error('Invalid preset flash settings');return c;};
 const load=loadConfigIntoUI;loadConfigIntoUI=function(c){load(c);if(c.flash36)set(c.flash36);};
+})();
+</script>
+
+<script>
+(()=>{
+const root=document.createElement('details');root.className='switch';root.style.marginTop='12px';root.innerHTML=`<summary style="cursor:pointer;font-weight:700;padding:6px 0">GLOBAL SETTINGS — SCENE LED ON PRESET CHANGE</summary><label>Scene LED (Manual Scene only)<select id="sceneLed41"><option value="0">OFF</option><option value="1" selected>BLINK</option><option value="2">DIM</option></select></label><label>Scene Flash Speed<select id="sceneSpeed41">${[100,150,200,300,500].map(n=>`<option value="${n}" ${n===300?'selected':''}>${n} ms</option>`).join('')}</select></label><small>Scene LEDs wait until a Scene is selected. Preset Change Flash has priority while active. SAVE TO DEVICE to persist.</small>`;
+document.querySelector('section.work65').appendChild(root);
+const read=()=>[+$('sceneLed41').value,+$('sceneSpeed41').value];
+const valid=a=>Array.isArray(a)&&a.length===2&&[0,1,2].includes(a[0])&&[100,150,200,300,500].includes(a[1]);
+function sync(){ $('sceneSpeed41').disabled=+$('sceneLed41').value!==1; }
+function set(a){if(!valid(a))return;$('sceneLed41').value=a[0];$('sceneSpeed41').value=a[1];sync();}
+$('sceneLed41').addEventListener('change',sync);
+const parse=parseLine;parseLine=function(line){parse(line);if(line.startsWith('STATE,SCENELED41,'))set(line.trim().split(',').slice(2).map(Number));};
+const apply=applyAllConfig;applyAllConfig=async function(){const a=read();await apply();await send('SCENELED41,'+a.join(','));};
+const readCfg=readConfigFromUI;readConfigFromUI=function(){const c=readCfg();c.sceneLed41=read();return c;};
+const validate=validateConfig;validateConfig=function(c){c=validate(c);if(c.sceneLed41!=null&&!valid(c.sceneLed41))throw Error('Invalid Scene LED settings');return c;};
+const load=loadConfigIntoUI;loadConfigIntoUI=function(c){load(c);if(c.sceneLed41)set(c.sceneLed41);};
 })();
 </script>
