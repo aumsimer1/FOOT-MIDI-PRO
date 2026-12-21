@@ -55,7 +55,7 @@ header{position:static;padding:12px}h1{font-size:14px;letter-spacing:.04em}main{
 }
 </style></head>
 <body>
-<header><h1>FOOT MIDI PRO <span style="color:var(--cyan)">TEST112 · S3 NORMAL · BLE FIX3</span></h1><small>ESP32-S3 N16R8 · Native USB MIDI + BLE MIDI · BLE Config · Bank / Preset / Scene / Stomp</small><small>Scene on Preset Change: RESET (local LED)</small></header>
+<header><h1>FOOT MIDI PRO <span style="color:var(--cyan)">TEST112 · S3 NORMAL · BLE FIX3 · UI FIX5 · BOOT S3</span></h1><small>ESP32-S3 N16R8 · Native USB MIDI + BLE MIDI · BLE Config · Bank / Preset / Scene / Stomp</small><small>Scene on Preset Change: RESET (local LED)</small></header>
 <main>
 <section class="bar"><div class="row"><button class="primary" id="usbBtn">USB</button><button id="bleBtn">BLE</button><button id="disconnectBtn">DISCONNECT</button><button class="primary" id="getBtn">READ</button><button class="good" id="saveBtn">SAVE</button><span class="pill" id="transport">Not connected</span><span class="status" id="status">OFFLINE</span></div></section>
 <section class="panel"><details class="foldSettings"><summary>IMPORT / EXPORT</summary><div class="row"><label>Backup Scope <select id="backupScope22"><option value="all">All Banks</option><option value="single">Single Bank (selected bank)</option></select></label><button class="good" id="exportBtn">EXPORT CONFIG FILE</button><button id="importBtn">IMPORT CONFIG FILE</button><button class="primary" id="applyImportBtn" disabled>APPLY IMPORTED FILE</button><input id="importFile" type="file" accept=".json,application/json" hidden></div><p class="muted">USB only. Save edits first. Export reads device banks; Single Bank imports into the currently selected bank. All Banks restores global settings and all configured banks. Do not press footswitches during backup.</p><span class="pill" id="fileStatus">No file imported</span></details></section>
@@ -594,8 +594,8 @@ function exportDual12(){let a=document.createElement('a');let u=URL.createObject
 const parse12=parseLine;parseLine=function(line){let f=line.split(',');if(f[0]==='STATE'&&f[1]==='D12W'){dualWindow12=+f[2];return;}if(f[0]==='STATE'&&f[1]==='D12'){let i=+f[2];if(i>=0&&i<10)dualRows12[i]=f.slice(3).map(Number);return;}parse12(line);if(line==='STATE,END')drawDual12();};drawDual12();
 
 </script><script>
-const bankFXFold=document.createElement('div');bankFXFold.className='wide';bankFXFold.innerHTML=`<h3>BANK CHANGE ANIMATION</h3><div class="wide"><label>Animation<select id="bankFXMode"><option value="0">OFF</option><option value="1">Blink</option><option value="2" selected>Random RGB</option><option value="3">Rainbow</option></select></label><label>Interval (ms)<input id="bankFXTime" type="number" min="50" max="1000" value="150"></label><label>Brightness (%)<input id="bankFXBright" type="number" min="1" max="100" value="50"></label><p>All LEDs animate after Bank + / -. Display shows bank name until preset selection.</p><button id="bankFXSave">SAVE BANK ANIMATION</button></div>`;$('id7name').closest('details').append(bankFXFold);
-$('bankFXSave').onclick=()=>{let m=+$('bankFXMode').value,t=+$('bankFXTime').value,b=+$('bankFXBright').value;if(!Number.isInteger(t)||t<50||t>1000||!Number.isInteger(b)||b<1||b>100){alert('Invalid animation settings');return;}locked(async()=>{await send(`BANKFX,${m},${t},${b}`);saveToast('BANK ANIMATION SAVED');});};
+const bankFXFold=document.createElement('details');bankFXFold.className='foldSettings';bankFXFold.innerHTML=`<summary>BANK CHANGE ANIMATION</summary><div class="wide"><label>Animation<select id="bankFXMode"><option value="0">OFF</option><option value="1">Blink</option><option value="2" selected>Random RGB</option><option value="3">Rainbow</option></select></label><label>Interval (ms)<input id="bankFXTime" type="number" min="50" max="1000" value="150"></label><label>Brightness (%)<input id="bankFXBright" type="number" min="1" max="100" value="50"></label><p>All LEDs animate after Bank + / -. Display shows bank name until preset selection.</p><button id="bankFXSave">SAVE BANK ANIMATION</button></div>`;$('id7name').closest('details').append(bankFXFold);
+$('bankFXSave').onclick=async()=>{let m=+$('bankFXMode').value,t=+$('bankFXTime').value,b=+$('bankFXBright').value;if(!Number.isInteger(m)||m<0||m>3||!Number.isInteger(t)||t<50||t>1000||!Number.isInteger(b)||b<1||b>100){alert('Invalid animation settings');return;}if(savePending||!transport){saveToast('Connect device / wait for save',true);return;}savePending=true;$('bankFXSave').disabled=true;try{await confirmedSend(`BANKFX,${m},${t},${b}`);saveToast('BANK ANIMATION SAVED — device confirmed');}catch(e){saveToast('BANK ANIMATION FAILED: '+e.message,true,false);}finally{$('bankFXSave').disabled=false;finishSave();}};
 const parseBankFX=parseLine;parseLine=function(line){let f=line.split(',');if(f[0]==='STATE'&&f[1]==='BANKFX'){ $('bankFXMode').value=f[2];$('bankFXTime').value=f[3];$('bankFXBright').value=f[4];return;}parseBankFX(line);};
 
 </script>
@@ -642,17 +642,17 @@ async function profile14cmd(apply){try{if(!transport||window.bleSyncBusy||savePe
 
 </script><script>
 (()=>{
-const panel=document.createElement('details');panel.className='foldSettings';panel.innerHTML=`<summary>BOOT SCREEN — ESP32 DEV / USB</summary><canvas id="bootCanvas19" width="128" height="160" style="width:128px;background:black"></canvas><p><input id="bootFile19" type="file" accept="image/png,image/jpeg,image/bmp,image/gif"></p><label>FPS (5–20)</label><input id="bootFps19" type="number" min="5" max="20" value="10"><p>Playback: Until Connected · max 16 frames</p><button id="bootRead19">CHECK SPACE</button> <button id="bootSave19">UPLOAD & SAVE</button> <button id="bootDefault19">RESTORE DEFAULT</button><p id="bootStatus19">Connect DEV via USB.</p>`;
+const panel=document.createElement('details');panel.className='foldSettings';panel.innerHTML=`<summary>BOOT SCREEN — ESP32-S3 / USB</summary><canvas id="bootCanvas19" width="160" height="128" style="width:160px;background:black"></canvas><p><input id="bootFile19" type="file" accept="image/png,image/jpeg,image/bmp,image/gif"></p><label>FPS (5–20)</label><input id="bootFps19" type="number" min="5" max="20" value="10"><p>Playback: Play once · hold last frame until connected · max 16 frames</p><button id="bootRead19">CHECK SPACE</button> <button id="bootSave19">UPLOAD & SAVE</button> <button id="bootDefault19">RESTORE DEFAULT</button><p id="bootStatus19">Connect S3 via USB UART.</p>`;
 $('profile14status').closest('details')?.after(panel);if(!panel.isConnected)$('profile14status').parentElement.after(panel);
 let frames=[],wait=null,preview=0;const cv=$('bootCanvas19'),ctx=cv.getContext('2d',{willReadFrequently:true}),status=$('bootStatus19');
 const old=parseLine;parseLine=function(line){if(line.startsWith('BOOT19,')||line.startsWith('ERR,BOOT19')){if(wait){if(line.startsWith('ERR'))wait.reject(Error(line));else wait.resolve(line);}return;}return old(line);};
 async function request(cmd){let timer;try{const reply=new Promise((resolve,reject)=>{wait={resolve,reject};timer=setTimeout(()=>reject(Error('Device timeout')),5000);});await writer.write(new TextEncoder().encode(cmd+'\n'));return await reply;}finally{clearTimeout(timer);wait=null;}}
-function capture(img){ctx.fillStyle='black';ctx.fillRect(0,0,128,160);let w=img.displayWidth||img.width,h=img.displayHeight||img.height,k=Math.min(128/w,160/h);ctx.drawImage(img,(128-w*k)/2,(160-h*k)/2,w*k,h*k);let a=ctx.getImageData(0,0,128,160),b=new Uint8Array(40960);for(let i=0;i<20480;i++){let v=((a.data[i*4]&248)<<8)|((a.data[i*4+1]&252)<<3)|(a.data[i*4+2]>>3);b[i*2]=v&255;b[i*2+1]=v>>8;}return {a,b};}
-$('bootFile19').onchange=async()=>{frames=[];clearInterval(preview);try{let f=$('bootFile19').files[0];if(!f)return;if(f.type==='image/gif'){if(!window.ImageDecoder)throw Error('GIF requires Chrome/Edge with ImageDecoder');let d=new ImageDecoder({data:await f.arrayBuffer(),type:f.type});try{await d.tracks.ready;let n=d.tracks.selectedTrack.frameCount;if(n>16)throw Error('GIF must have at most 16 frames');for(let i=0;i<n;i++){let r=await d.decode({frameIndex:i});frames.push(capture(r.image));r.image.close();}}finally{d.close();}}else{let img=await createImageBitmap(f);frames.push(capture(img));img.close();}let i=0;preview=setInterval(()=>{if(frames.length)ctx.putImageData(frames[i++%frames.length].a,0,0);},100);status.textContent=frames.length+' frames / '+(frames.length*40)+' KiB';}catch(e){frames=[];status.textContent=e.message;}};
-async function run(fn){if(transport!=='USB'||!writer||!boardDev||savePending||window.bleSyncBusy){status.textContent='Connect DEV USB and finish READ/SAVE first';return;}savePending=true;let controls=[...document.querySelectorAll('button,input,select,textarea')].filter(e=>!e.disabled);controls.forEach(e=>e.disabled=true);try{await fn();}catch(e){status.textContent=e.message;try{await request('BOOT19ABORT');}catch{}}finally{controls.forEach(e=>e.disabled=false);finishSave();}}
+function capture(img){ctx.fillStyle='black';ctx.fillRect(0,0,160,128);let w=img.displayWidth||img.width,h=img.displayHeight||img.height,k=Math.min(160/w,128/h);ctx.drawImage(img,(160-w*k)/2,(128-h*k)/2,w*k,h*k);let a=ctx.getImageData(0,0,160,128),b=new Uint8Array(40960);for(let i=0;i<20480;i++){let v=((a.data[i*4]&248)<<8)|((a.data[i*4+1]&252)<<3)|(a.data[i*4+2]>>3);b[i*2]=v&255;b[i*2+1]=v>>8;}return {a,b};}
+$('bootFile19').onchange=async()=>{frames=[];clearInterval(preview);try{let f=$('bootFile19').files[0];if(!f)return;if(f.type==='image/gif'){if(!window.ImageDecoder)throw Error('GIF requires Chrome/Edge with ImageDecoder');let d=new ImageDecoder({data:await f.arrayBuffer(),type:f.type});try{await d.tracks.ready;let n=d.tracks.selectedTrack.frameCount;if(n>16)throw Error('GIF must have at most 16 frames');for(let i=0;i<n;i++){let r=await d.decode({frameIndex:i});frames.push(capture(r.image));r.image.close();}}finally{d.close();}}else{let img=await createImageBitmap(f);frames.push(capture(img));img.close();}let i=0;preview=setInterval(()=>{if(frames.length)ctx.putImageData(frames[i++%frames.length].a,0,0);},1000/(+$('bootFps19').value||10));status.textContent=frames.length+' frames / '+(frames.length*40)+' KiB';}catch(e){frames=[];status.textContent=e.message;}};
+async function run(fn){if(transport!=='USB'||!writer||!reader||usbConnecting||!usbPong){status.textContent='Connect S3 USB UART first';return;}if(savePending||window.bleSyncBusy){status.textContent='Wait for READ/SAVE to finish';return;}savePending=true;let controls=[...document.querySelectorAll('button,input,select,textarea')].filter(e=>!e.disabled);controls.forEach(e=>e.disabled=true);try{await fn();}catch(e){status.textContent=e.message;try{await request('BOOT19ABORT');}catch{}}finally{controls.forEach(e=>e.disabled=false);finishSave();}}
 $('bootRead19').onclick=()=>run(async()=>{let a=(await request('BOOT19GET')).split(',');status.textContent='Free: '+Math.floor(+a[2]/1024)+' KiB; '+(+a[3]?'Custom':'Default');});
 $('bootDefault19').onclick=()=>{if(confirm('Restore Husky default?'))run(async()=>{await request('BOOT19DEFAULT');status.textContent='Default restored';});};
-$('bootSave19').onclick=()=>run(async()=>{let fps=+$('bootFps19').value;if(!frames.length||!Number.isInteger(fps)||fps<5||fps>20)throw Error('Select image and valid FPS');await request('BOOT19BEGIN,'+frames.length+','+fps+',0');let offset=0,total=frames.length*40960;for(let frame of frames){for(let i=0;i<frame.b.length;i+=96){let b=frame.b.subarray(i,i+96),hex=Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');let r=await request('BOOT19DATA,'+offset+','+hex);offset+=b.length;if(r!=='BOOT19,ACK,'+offset)throw Error('Offset mismatch');status.textContent='Uploading '+Math.floor(offset*100/total)+'%';}}await request('BOOT19END');status.textContent='Saved. Disconnect USB to view while waiting for connection.';});
+$('bootSave19').onclick=()=>run(async()=>{let fps=+$('bootFps19').value;if(!frames.length||!Number.isInteger(fps)||fps<5||fps>20)throw Error('Select image and valid FPS');await request('BOOT19BEGIN,'+frames.length+','+fps+',1');let offset=0,total=frames.length*40960;for(let frame of frames){for(let i=0;i<frame.b.length;i+=96){let b=frame.b.subarray(i,i+96),hex=Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');let r=await request('BOOT19DATA,'+offset+','+hex);offset+=b.length;if(r!=='BOOT19,ACK,'+offset)throw Error('Offset mismatch');status.textContent='Uploading '+Math.floor(offset*100/total)+'%';}}await request('BOOT19END');status.textContent='Saved. Disconnect USB to view while waiting for connection.';});
 })();
 
 </script>
@@ -743,7 +743,7 @@ $('d_brightness').addEventListener('input',()=>{draw57();refreshDisplayRangeValu
   const bank=find('BANK MANAGER'), identity=find('DEVICE IDENTITY');
   const profile=find('DEVICE PROFILE — PER BANK');
   if(bank && profile){const wrapper=profile.parentElement; bank.append(profile); if(wrapper.matches('section.panel') && !wrapper.children.length) wrapper.remove();}
-  for(const name of ['BOOT SCREEN — ESP32 DEV / USB','GLOBAL SETTINGS — PRESET CHANGE FLASH','GLOBAL SETTINGS — SCENE LED ON PRESET CHANGE']){const node=find(name); if(identity && node) identity.append(node);}
+  for(const name of ['BOOT SCREEN — ESP32-S3 / USB','GLOBAL SETTINGS — PRESET CHANGE FLASH','GLOBAL SETTINGS — SCENE LED ON PRESET CHANGE']){const node=find(name); if(identity && node) identity.append(node);}
   const settings=bank?.closest('section.panel')?.parentElement;
   if(settings) for(const panel of [...settings.children]) {
     if(!panel.matches('section.panel')) continue;
@@ -751,5 +751,55 @@ $('d_brightness').addEventListener('input',()=>{draw57();refreshDisplayRangeValu
     else if(panel.hidden) panel.style.setProperty('display','none','important');
   }
   for(const name of ['HARDWARE SETTINGS','MIDI MONITOR / DEVICE ACTIONS']){const node=find(name); const wrapper=node?.closest('section.panel'); if(settings && wrapper) settings.append(wrapper);}
+})();
+</script>
+
+<style>
+.settingsUniform112 {border:1px solid #2b3543;border-radius:10px;padding:10px 12px!important;margin:8px 0!important;background:#171d27;box-shadow:none;}
+.settingsUniform112 > summary {display:flex!important;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;min-height:30px;padding:4px 0!important;font-size:13px;font-weight:650!important;}
+.settingsUniform112 > summary::-webkit-details-marker {display:none;}
+.settingsUniform112 > summary::after {flex-shrink:0;}
+.settingsUniform112[open] > summary {border-bottom:1px solid #2b3543;margin-bottom:10px;padding-bottom:10px!important;}
+</style>
+<script>
+(()=>{
+ const find = name => [...document.querySelectorAll('details > summary')].find(e=>e.textContent.trim()===name)?.parentElement;
+ const identity=find('DEVICE IDENTITY');
+ if(!identity)return;
+ const names=['BOOT SCREEN — ESP32-S3 / USB','BOOT LED SETTINGS','BANK CHANGE ANIMATION','GLOBAL SETTINGS — PRESET CHANGE FLASH','GLOBAL SETTINGS — SCENE LED ON PRESET CHANGE'];
+ let anchor=identity;
+ for(const name of names){const node=find(name);if(!node)continue;node.classList.remove('switch');node.classList.add('foldSettings','settingsUniform112');node.removeAttribute('style');node.querySelector('summary').removeAttribute('style');node.open=false;anchor.after(node);anchor=node;}
+ identity.classList.add('settingsUniform112');identity.open=false;
+})();
+</script>
+
+<script>
+(()=>{
+ const find=name=>[...document.querySelectorAll('details > summary')].find(e=>e.textContent.trim()===name)?.parentElement;
+ const boot=find('BOOT SCREEN — ESP32-S3 / USB');
+ const names=['BOOT LED SETTINGS','BANK CHANGE ANIMATION','GLOBAL SETTINGS — PRESET CHANGE FLASH','GLOBAL SETTINGS — SCENE LED ON PRESET CHANGE'];
+ const nodes=names.map(find);
+ if(!boot || nodes.some(n=>!n))return;
+ const group=document.createElement('details');group.className='foldSettings settingsUniform112';
+ const title=document.createElement('summary');title.textContent='LED';group.append(title);boot.after(group);
+ nodes.forEach((node,i)=>{node.querySelector('summary').textContent=['BOOT LED SETTINGS','BANK CHANGE ANIMATION','PRESET CHANGE FLASH','SCENE LED ON PRESET CHANGE'][i];group.append(node);});
+})();
+</script>
+
+<script>
+(()=>{const icons={"BOOT SCREEN \u2014 ESP32 DEV / USB": "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%224%22%20width%3D%2218%22%20height%3D%2213%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M8%2021h8m-4-4v4m-2-13%205%203-5%203z%22%2F%3E%3C%2Fsvg%3E\")", "LED": "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M9%2018h6m-5%204h4M8%2015a7%207%200%201%201%208%200l-1%203H9zM12%201v1M2%209h2m16%200h2%22%2F%3E%3C%2Fsvg%3E\")", "BOOT LED SETTINGS": "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%202v10M5%205a9%209%200%201%200%2014%200%22%2F%3E%3C%2Fsvg%3E\")", "BANK CHANGE ANIMATION": "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m3%207%209-4%209%204-9%204zm0%205%209%204%209-4M3%2017l9%204%209-4%22%2F%3E%3C%2Fsvg%3E\")", "PRESET CHANGE FLASH": "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m13%202-9%2012h7l-1%208%2010-12h-7z%22%2F%3E%3C%2Fsvg%3E\")", "SCENE LED ON PRESET CHANGE": "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%223%22%20width%3D%227%22%20height%3D%227%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%223%22%20width%3D%227%22%20height%3D%227%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%2214%22%20width%3D%227%22%20height%3D%227%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%2214%22%20width%3D%227%22%20height%3D%227%22%20rx%3D%221%22%2F%3E%3C%2Fsvg%3E\")"};for(const el of document.querySelectorAll('details > summary')){const name=el.textContent.trim();if(!icons[name])continue;el.classList.add('menuIcon80');el.style.setProperty('--menu-icon',icons[name]);}for(const el of document.querySelectorAll('.settingsUniform112 > summary')){const name=el.textContent.trim();if(name==='DEVICE IDENTITY'||name==='BOOT SCREEN — ESP32-S3 / USB'||name==='LED')el.parentElement.classList.remove('settingsUniform112');}})();
+</script>
+<script>
+(()=>{
+ const find=name=>[...document.querySelectorAll('details > summary')].find(e=>e.textContent.trim()===name)?.parentElement;
+ const identity=find('DEVICE IDENTITY'), boot=find('BOOT SCREEN — ESP32-S3 / USB'), led=find('LED');
+ if(!identity||!boot||!led)return;
+ const original=identity.closest('section.panel');
+ if(!original)return;
+ let anchor=original;
+ for(const node of [boot,led]){
+   const panel=document.createElement('section');panel.className=original.className;
+   anchor.after(panel);panel.append(node);anchor=panel;
+ }
 })();
 </script>
