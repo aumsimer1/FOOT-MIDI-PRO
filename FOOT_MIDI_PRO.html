@@ -312,7 +312,7 @@ function validExp(e){return e&&expKeys.every((k,j)=>Number.isInteger(e[k])&&e[k]
 function validCC(i){return ['ccOn','ccOff'].every(k=>$(k+i).value!==''&&Number.isInteger(+$(k+i).value)&&+$(k+i).value>=0&&+$(k+i).value<=127);}
 function readExp(i){return Object.fromEntries(expKeys.map(k=>[k,+$('exp'+k+i).value]));}
 async function applyExp(i){let e=readExp(i);if(!validExp(e))throw new Error('Invalid EXP settings');await send('EXP,'+(i+1)+','+expKeys.map(k=>e[k]).join(','));await send('EXPR,'+(i+1)+','+readResp(i).join(','));$('gate'+i).textContent=['OFF','ON','STANDBY'][e.enabled];}
-function renderExp(){for(let i=0;i<2;i++){let d=document.createElement('div');d.className='switch';let e=defaultExp(i);d.innerHTML=`<h3>EXP ${i+1} / GPIO${i+34}</h3><div class="fields">`+expKeys.map((k,j)=>`<div><label>${['EXP Mode','MIDI Channel','CC Number','CC MIN','CC MAX','Reverse','Curve','Pedal Minimum','Pedal Maximum'][j]}</label>`+([0,5,6].includes(j)?`<select id="exp${k}${i}">${(j===6?['Linear','Log','Exp']:j===0?['Off','On','Auto (Noise Gate)']:['Off','On']).map((v,n)=>`<option value="${n}">${v}</option>`).join('')}</select>`:`<input type="number" id="exp${k}${i}" min="${expRanges[j][0]}" max="${expRanges[j][1]}" value="${e[k]}">`)+`</div>`).join('')+`</div><p>Gate: <span id="gate${i}">—</span> | ADC: <span id="raw${i}">—</span> | MIDI: <span id="live${i}">—</span></p><button onclick="send('EXPRAW,${i+1}')">READ PEDAL</button> <button onclick="captureExp(${i},'heel')">SET MINIMUM</button> <button onclick="captureExp(${i},'toe')">SET MAXIMUM</button> <button onclick="applyExp(${i}).catch(e=>alert(e.message))">APPLY EXP</button>`;$('expPanel').append(d);}}
+function renderExp(){for(let i=0;i<2;i++){let d=document.createElement('div');d.className='switch';let e=defaultExp(i);d.innerHTML=`<h3>EXP ${i+1} / GPIO${i+4}</h3><div class="fields">`+expKeys.map((k,j)=>`<div><label>${['EXP Mode','MIDI Channel','CC Number','CC MIN','CC MAX','Reverse','Curve','Pedal Minimum','Pedal Maximum'][j]}</label>`+([0,5,6].includes(j)?`<select id="exp${k}${i}">${(j===6?['Linear','Log','Exp']:j===0?['Off','On','Auto (Noise Gate)']:['Off','On']).map((v,n)=>`<option value="${n}">${v}</option>`).join('')}</select>`:`<input type="number" id="exp${k}${i}" min="${expRanges[j][0]}" max="${expRanges[j][1]}" value="${e[k]}">`)+`</div>`).join('')+`</div><p>Gate: <span id="gate${i}">—</span> | ADC: <span id="raw${i}">—</span> | MIDI: <span id="live${i}">—</span></p><button onclick="send('EXPRAW,${i+1}')">READ PEDAL</button> <button onclick="captureExp(${i},'heel')">SET MINIMUM</button> <button onclick="captureExp(${i},'toe')">SET MAXIMUM</button> <button onclick="applyExp(${i}).catch(e=>alert(e.message))">APPLY EXP</button>`;$('expPanel').append(d);}}
 function captureExp(i,k){let v=$('raw'+i).textContent;if(!/^\d+$/.test(v)){alert('Read ADC first');return;}$('exp'+k+i).value=v;}
 renderExp();
 function readResp(i){return ['smooth','interval','dead'].map(k=>+$('resp_'+k+i).value)}
@@ -694,7 +694,10 @@ input,select{background:#101620;border-color:#334153;border-radius:7px;color:#ed
 .icon80_4{--menu-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%226%22%20y%3D%226%22%20width%3D%2212%22%20height%3D%2212%22%20rx%3D%222%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%229%22%20width%3D%226%22%20height%3D%226%22%20rx%3D%221%22%2F%3E%3Cpath%20d%3D%22M9%203v3m6-3v3M9%2018v3m6-3v3M3%209h3m-3%206h3m12-6h3m-3%206h3%22%2F%3E%3C%2Fsvg%3E")}
 .icon80_5{--menu-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%223%22%20width%3D%2218%22%20height%3D%2218%22%20rx%3D%223%22%2F%3E%3Cpath%20d%3D%22M5%2012h4l2-5%203%2010%202-5h3%22%2F%3E%3C%2Fsvg%3E")}
 </style>
-</body></html>
+<script>
+// TEST113: retain hidden EXP2 fields for backup/protocol compatibility.
+(()=>{const b=document.getElementById('vExp1');if(b){b.style.display='none';}const p=document.getElementById('expPanel');if(p&&p.children[1])p.children[1].style.display='none';const n=document.createElement('p');n.className='muted';n.textContent='TEST113 NORMAL: EXP1 GPIO4 | TRS MIDI OUT GPIO5 (always on, mirrors standard MIDI actions)';document.getElementById('virtualBoard')?.append(n);})();
+</script></body></html>
 
 <script>
 (()=>{const root=document.createElement('div');root.innerHTML='<label>TFT CARD LAYOUT</label><div class="row"><button type="button" id="cardsOne18">1 ROW</button><button type="button" id="cardsTwo18">2 ROWS</button></div><p class="muted">Choose layout after selecting screen size and rotation. Save to device. FX / EXP positions remain editable.</p>'; $('save57').before(root);function cards18(rows){if(cfg57.type<3)cfg57.type=3;let [w,h]=dimensions57(),cols=4/rows,gap=3,top=12,area=Math.floor(h*.55),q=q57();for(let j=0;j<4;j++){let i=[0,2,3,1][j],col=j%cols,row=Math.floor(j/cols),x=Math.floor(col*w/cols)+gap,y=top+Math.floor(row*area/rows),cw=Math.floor((col+1)*w/cols)-x-gap,ch=Math.floor(area/rows)-gap;q.el[i]=[x,y,cw,ch,q.el[i][4],1];}q.custom=1;sync57();} $('cardsOne18').onclick=()=>cards18(1);$('cardsTwo18').onclick=()=>cards18(2);})();
@@ -796,10 +799,14 @@ $('d_brightness').addEventListener('input',()=>{draw57();refreshDisplayRangeValu
  if(!identity||!boot||!led)return;
  const original=identity.closest('section.panel');
  if(!original)return;
- let anchor=original;
- for(const node of [boot,led]){
-   const panel=document.createElement('section');panel.className=original.className;
-   anchor.after(panel);panel.append(node);anchor=panel;
- }
+ // Keep boot controls directly inside Device Identity, without a nested fold.
+ const bootContent=document.createElement('div');
+ bootContent.style.cssText='margin-top:16px;padding-top:14px;border-top:1px solid #2b3543';
+ const heading=document.createElement('h3');heading.textContent='BOOT SCREEN — ESP32-S3 / USB';
+ bootContent.append(heading);
+ for(const child of [...boot.childNodes]){if(child.nodeType===1 && child.tagName==='SUMMARY')continue;bootContent.append(child);}
+ identity.append(bootContent);boot.remove();
+ const panel=document.createElement('section');panel.className=original.className;
+ original.after(panel);panel.append(led);
 })();
 </script>
